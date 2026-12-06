@@ -11,6 +11,8 @@ const nextConfig = {
   },
   experimental: {
     useTypeScriptCli: false,
+    // Playwright loads the server in-process and cannot handle Next's sectioned server source maps
+    serverSourceMaps: process.env.BROWSER_TEST !== "true",
   },
 };
 

@@ -32,9 +32,10 @@
     "lint:fix": "eslint --fix .",
     "format:check": "prettier --check .",
     "format:fix": "prettier --write .",
-    "test:browser": "pnpm build && playwright test",
+    "build:test": "BROWSER_TEST=true pnpm build",
+    "test:browser": "pnpm build:test && playwright test",
     "test:browser:ci": "playwright test",
-    "test:browser:ui": "pnpm build && playwright test --ui",
+    "test:browser:ui": "pnpm build:test && playwright test --ui",
     "test:browser:install": "playwright install --with-deps --only-shell"
   },
   "dependencies": {
