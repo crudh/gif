@@ -262,3 +262,57 @@ test("gif that fails to load does not stay blurred", async ({
     firstGif.locator(`img[src="${failingGif.file.xs.gif.url}"]`),
   ).toBeVisible();
 });
+
+test("tiles reserve their final size before the images load", async ({
+  page,
+  baseUrl,
+  requestInterceptor,
+}) => {
+  const [firstGif, ...otherGifs] = mockedTrendingResponse.data.data;
+  const blurUrl = "https://static.klipy.com/blur.gif";
+
+  requestInterceptor.use(
+    klipyTrendingHandler(200, {
+      ...mockedTrendingResponse,
+      data: {
+        ...mockedTrendingResponse.data,
+        data: [{ ...firstGif, blur_preview: blurUrl }, ...otherGifs],
+      },
+    }),
+  );
+
+  let releaseImages = () => {};
+  const imagesReleased = new Promise<void>((resolve) => {
+    releaseImages = resolve;
+  });
+  const onePixelGif = Buffer.from(
+    "R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7",
+    "base64",
+  );
+  for (const url of [blurUrl, firstGif.file.xs.gif.url]) {
+    await page.route(url, async (route) => {
+      await imagesReleased;
+      await route.fulfill({ contentType: "image/gif", body: onePixelGif });
+    });
+  }
+
+  // The held images also hold the load event
+  await page.goto(baseUrl, { waitUntil: "commit" });
+
+  const tile = (await getGifs(page)).first();
+  const blurImage = tile.locator(`img[src="${blurUrl}"]`);
+  const image = tile.locator(`img[src="${firstGif.file.xs.gif.url}"]`);
+
+  const { width, height } = firstGif.file.md.gif;
+  await expect(blurImage).toBeVisible();
+  const reserved = await blurImage.boundingBox();
+  expect(reserved?.height).toBeCloseTo(200, 0);
+  expect(reserved?.width).toBeCloseTo((200 * width) / height, 0);
+
+  releaseImages();
+
+  await expect(image).toBeVisible();
+  const loaded = await image.boundingBox();
+  expect(loaded?.width).toBeCloseTo(reserved?.width ?? 0, 0);
+  expect(loaded?.height).toBeCloseTo(reserved?.height ?? 0, 0);
+});

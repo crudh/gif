@@ -33,6 +33,7 @@ export const GifPreview = ({
           src={src}
           previewSrc={gif.blurUrl}
           alt={gif.title}
+          aspectRatio={gif.aspectRatio}
           className="rounded-lg h-[120px] md:h-[200px]"
         />
       </button>

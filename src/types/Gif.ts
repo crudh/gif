@@ -4,6 +4,7 @@ export type Gif = {
   title: string | undefined;
   blurUrl: string;
   previewUrl: string;
+  aspectRatio: number;
   previewUrlHighQuality: string;
   shareUrl: string;
 };

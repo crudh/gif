@@ -8,11 +8,13 @@ export const ImageWithPreview = ({
   src,
   previewSrc,
   alt,
+  aspectRatio,
   className,
 }: {
   src: string;
   previewSrc: string;
   alt?: string;
+  aspectRatio: number;
   className?: string;
 }) => {
   const [status, setStatus] = useState<Status>("loading");
@@ -22,11 +24,16 @@ export const ImageWithPreview = ({
     if (image?.complete) setStatus(image.naturalWidth > 0 ? "loaded" : "error");
   };
 
+  // Reserves the space before anything has loaded, and keeps the box the same
+  // when switching between images whose dimensions are rounded differently
+  const style = { aspectRatio };
+
   return (
     <>
       <img
         src={previewSrc}
         alt={alt}
+        style={style}
         className={cn(className, {
           hidden: status !== "loading",
         })}
@@ -35,6 +42,7 @@ export const ImageWithPreview = ({
         ref={imageRef}
         src={src}
         alt={alt}
+        style={style}
         onLoad={() => setStatus("loaded")}
         onError={() => setStatus("error")}
         className={cn(className, {

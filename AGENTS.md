@@ -62,6 +62,12 @@ Server Components fetch data → Klipy API (`src/api/klipy.ts`) → transform to
 - **MSW** (Mock Service Worker) mocks the Klipy API in Playwright E2E tests
 - **E2E specs** live next to their pages as `src/app/**/*.spec.ts` and run on Chromium, Firefox and WebKit. `build:test` sets `BROWSER_TEST=true`, which disables server source maps (Playwright can't handle them)
 
+### Klipy API Docs
+
+- `src/types/Klipy.ts` only covers the parts of the API we use. Check the docs before assuming a field, format or parameter doesn't exist: https://docs.klipy.com/gifs-api (all pages are listed in https://docs.klipy.com/llms.txt)
+- Add `.md` to a page URL to get the full response schema, e.g. `curl -sL https://docs.klipy.com/gifs-api/gifs-trending-api.md`. The rendered pages collapse it, so fetching them as text leaves it out. The files are large because of inline base64 images, so search them instead of reading them whole
+- **Ads are not used.** They are turned off in our Klipy account and there are no plans to enable them, so ignore the ad parts of the docs. `transformGif` relies on every item being a GIF
+
 ### Environment Variables
 
 - `KLIPY_API_KEY` — API key for Klipy (required for real data)
