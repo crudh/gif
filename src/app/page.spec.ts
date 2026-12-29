@@ -1,5 +1,6 @@
 import { expect } from "@playwright/test";
-import { gifLimit } from "@/constants";
+import { http, HttpResponse } from "msw";
+import { gifLimit, klipyBaseUrl } from "@/constants";
 import { test } from "@/test/browser/fixtures";
 import { getGifs, testLayout } from "@/test/browser/shared";
 import { getTabKey } from "@/test/browser/utils";
@@ -41,6 +42,73 @@ test("scrolling to load more gifs", async ({
   await expect(page.getByText("Failed to load more!")).not.toBeVisible();
 
   await expect(gifs).toHaveCount(gifLimit * 2);
+});
+
+test("keeps loading until the screen is filled", async ({
+  page,
+  baseUrl,
+  requestInterceptor,
+}) => {
+  const batchSize = 5;
+  requestInterceptor.use(
+    klipyTrendingHandler(200, {
+      ...mockedTrendingResponse,
+      data: {
+        ...mockedTrendingResponse.data,
+        data: mockedTrendingResponse.data.data.slice(0, batchSize),
+      },
+    }),
+  );
+
+  await page.goto(baseUrl);
+
+  const gifs = await getGifs(page);
+  const lastGifIsBelowScreen = () =>
+    gifs
+      .last()
+      .evaluate(
+        (element) => element.getBoundingClientRect().top > window.innerHeight,
+      );
+  await expect.poll(lastGifIsBelowScreen).toBe(true);
+
+  // Loading stops by itself once the end is far enough below the screen
+  await expect(page.getByRole("progressbar")).not.toBeVisible();
+  await page.waitForTimeout(500);
+  const count = await gifs.count();
+  expect(count).toBeGreaterThan(batchSize * 2);
+  await page.waitForTimeout(500);
+  await expect(gifs).toHaveCount(count);
+});
+
+test("a failed load is not retried automatically", async ({
+  page,
+  baseUrl,
+  requestInterceptor,
+}) => {
+  let failedRequests = 0;
+  requestInterceptor.use(
+    http.get(`${klipyBaseUrl}/:apiKey/gifs/trending`, ({ request }) => {
+      if (new URL(request.url).searchParams.has("page")) {
+        failedRequests++;
+        return new HttpResponse(null, { status: 500 });
+      }
+
+      // Too few to fill the screen, so the loader stays visible
+      return HttpResponse.json({
+        ...mockedTrendingResponse,
+        data: {
+          ...mockedTrendingResponse.data,
+          data: mockedTrendingResponse.data.data.slice(0, 5),
+        },
+      });
+    }),
+  );
+
+  await page.goto(baseUrl);
+
+  await expect(page.getByText("Failed to load more!")).toBeVisible();
+  await page.waitForTimeout(500);
+  expect(failedRequests).toBe(1);
 });
 
 test("handle error on scroll", async ({

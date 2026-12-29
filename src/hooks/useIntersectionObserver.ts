@@ -1,35 +1,32 @@
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useEffectEvent, useRef, type RefObject } from "react";
 
-export const useIntersectionObserver = <T extends HTMLElement>(): [
-  ref: RefObject<T | null>,
-  isIntersecting: boolean,
-] => {
+/**
+ * Calls onIntersect when the element comes into view.
+ *
+ * An observer only reports changes, so an element that stays in view is not
+ * reported again. Change observeKey to check the element's position anew.
+ */
+export const useIntersectionObserver = <T extends HTMLElement>(
+  onIntersect: () => void,
+  { rootMargin, observeKey }: { rootMargin?: string; observeKey?: unknown },
+): RefObject<T | null> => {
   const ref = useRef<T>(null);
-  const [isIntersecting, setIsIntersecting] = useState(false);
-
-  const handleIntersection: IntersectionObserverCallback = (entries) => {
-    const [entry] = entries;
-    setIsIntersecting(entry.isIntersecting);
-  };
+  const handleIntersect = useEffectEvent(onIntersect);
 
   useEffect(() => {
-    const observer = new IntersectionObserver(handleIntersection, {
-      root: null,
-      rootMargin: "0px",
-      threshold: 0.1,
-    });
+    if (!ref.current) return;
 
-    if (ref.current) {
-      observer.observe(ref.current);
-    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        // Several changes can be queued up, the last one is the current state
+        if (entries.at(-1)?.isIntersecting) handleIntersect();
+      },
+      { rootMargin },
+    );
+    observer.observe(ref.current);
 
-    const storedRef = ref.current;
+    return () => observer.disconnect();
+  }, [rootMargin, observeKey]);
 
-    return () => {
-      if (!storedRef) return;
-      observer.unobserve(storedRef);
-    };
-  }, [ref]);
-
-  return [ref, isIntersecting];
+  return ref;
 };
