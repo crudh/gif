@@ -5,6 +5,8 @@ import { getGifs, testLayout } from "@/test/browser/shared";
 import { getTabKey } from "@/test/browser/utils";
 import { klipySearchHandler } from "@/test/api/klipy";
 import { mockedSearchResponse } from "@/test/api/klipy/mocks/searchResponse";
+import { klipyBaseUrl } from "@/constants";
+import { HttpResponse, http } from "msw";
 
 test("initial render", async ({ page, baseUrl }) => {
   await page.goto(`${baseUrl}/search/dog`);
@@ -206,4 +208,67 @@ test("keyboard shortcut to focus search", async ({
   await page.keyboard.press("ControlOrMeta+k");
 
   await expect(searchInput).toBeFocused();
+});
+
+const specialSearchTerms = [
+  "what?",
+  "#tbt",
+  "on/off",
+  "100%",
+  "a b",
+  "✓ 50% off",
+];
+
+for (const term of specialSearchTerms) {
+  test(`searching for special characters: ${term}`, async ({
+    page,
+    baseUrl,
+    requestInterceptor,
+  }) => {
+    const queries: (string | null)[] = [];
+    requestInterceptor.use(
+      http.get(`${klipyBaseUrl}/:apiKey/gifs/search`, ({ request }) => {
+        queries.push(new URL(request.url).searchParams.get("q"));
+        return HttpResponse.json(mockedSearchResponse);
+      }),
+    );
+
+    await page.goto(`${baseUrl}/search/dog`);
+
+    const searchInput = page.getByRole("textbox", { name: "search" });
+    await searchInput.clear();
+    await searchInput.fill(term);
+    await page.getByRole("button", { name: "Search" }).click();
+
+    await expect(page).toHaveURL(
+      `${baseUrl}/search/${encodeURIComponent(term)}`,
+    );
+    await expect(searchInput).toHaveValue(term);
+    await expect(await getGifs(page)).toHaveCount(gifLimit);
+    expect(queries).toContain(term);
+  });
+}
+
+test("opening an encoded percent sign url directly", async ({
+  page,
+  baseUrl,
+}) => {
+  await page.goto(`${baseUrl}/search/100%25`);
+
+  const searchInput = page.getByRole("textbox", { name: "search" });
+  await expect(searchInput).toHaveValue("100%");
+  await expect(await getGifs(page)).toHaveCount(gifLimit);
+});
+
+test("submitting an empty search does not navigate", async ({
+  page,
+  baseUrl,
+}) => {
+  await page.goto(`${baseUrl}/search/dog`);
+
+  const searchInput = page.getByRole("textbox", { name: "search" });
+  await searchInput.clear();
+  await page.getByRole("button", { name: "Search" }).click();
+
+  await expect(page).toHaveURL(`${baseUrl}/search/dog`);
 });

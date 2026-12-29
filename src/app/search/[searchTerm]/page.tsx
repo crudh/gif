@@ -5,6 +5,7 @@ import { GifsGrid } from "@/components/GifsGrid";
 import { MoreGifs } from "@/components/MoreGifs";
 import { PageLoading } from "@/components/PageLoading";
 import { Suspense } from "react";
+import { safeDecodeURIComponent } from "@/lib/url";
 
 const Gifs = async ({
   params,
@@ -14,7 +15,7 @@ const Gifs = async ({
   }>;
 }) => {
   const { searchTerm: searchTermParam } = await params;
-  const searchTerm = decodeURIComponent(searchTermParam);
+  const searchTerm = safeDecodeURIComponent(searchTermParam);
   const gifsResult = await searchGifs(searchTerm);
 
   return (
