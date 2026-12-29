@@ -12,13 +12,15 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 This file provides guidance when working with code in this repository.
 
+**Keep this file current.** When a change makes anything here inaccurate (commands, routes, directories, config flags, patterns, CI steps), update this file in the same change. Remove anything that no longer applies rather than leaving it stale.
+
 ## Project Overview
 
 GIF search UI (gifs.run) powered by the Klipy API. Built with Next.js 16 App Router, React 19, TypeScript, and Tailwind CSS 4.
 
 ## Commands
 
-- **Package manager:** pnpm (v10, enforced via packageManager field)
+- **Package manager:** pnpm (v11, enforced via packageManager field)
 - **Dev server:** `pnpm dev` (HTTPS on localhost:3000)
 - **Build:** `pnpm build` (runs type generation then Next.js build)
 - **All checks:** `pnpm check` (types + lint + format)
@@ -28,7 +30,7 @@ GIF search UI (gifs.run) powered by the Klipy API. Built with Next.js 16 App Rou
 - **Format:** `pnpm format:check` / `pnpm format:fix`
 - **Browser tests (E2E):** `pnpm test:browser` (builds first, then runs Playwright)
 - **Browser tests (no build):** `pnpm test:browser:ci`
-- **Browser tests (UI mode):** `pnpm test:browser:ui` (builds first, then runs Playwright in headed mode for debugging)
+- **Browser tests (UI mode):** `pnpm test:browser:ui` (builds first, then opens Playwright's interactive UI mode for debugging)
 - **Run single test:** `pnpm --exec playwright test --grep "test name"`
 - **Install Playwright browsers:** `pnpm test:browser:install`
 
@@ -40,8 +42,8 @@ Server Components fetch data → Klipy API (`src/api/klipy.ts`) → transform to
 
 ### Key Directories
 
-- `src/app/` — Next.js App Router pages and layouts. Routes: `/` (trending), `/search/[searchTerm]` (search results)
-- `src/api/` — Server-side Klipy API client with React `cache()` for request deduplication
+- `src/app/` — Next.js App Router pages and layouts. Routes: `/` (trending), `/recent` (recently shared), `/search/[searchTerm]` (search results), `/search` (redirects to `/`)
+- `src/api/` — Server-side Klipy API client (search, trending, recent, share events)
 - `src/actions/` — Server Actions exposing API calls to client components
 - `src/components/` — React components; `ui/` contains base shadcn/ui components
 - `src/types/` — TypeScript types for internal models (`Gif`) and Klipy API responses
@@ -52,10 +54,12 @@ Server Components fetch data → Klipy API (`src/api/klipy.ts`) → transform to
 
 - **Typed routes** enabled (`typedRoutes: true` in next.config) — route types are generated via `pnpm types:gen`
 - **React Compiler** enabled for automatic memoization
-- **Middleware** (`src/middleware.ts`) generates a UUID customer ID stored in a secure httpOnly cookie
+- **Cache Components** (`cacheComponents: true`) and **partial prefetching** (`partialPrefetching: true`) enabled in next.config
+- **Proxy** (`src/proxy.ts`, Next 16's replacement for middleware) generates a UUID customer ID stored in a secure httpOnly cookie, and redirects paths with a malformed `%` to an encoded version (otherwise Next.js responds with 400)
 - **shadcn/ui** component system with CVA (class-variance-authority) for variants
 - **Tailwind CSS 4** with PostCSS plugin, CSS custom properties in oklch color space for theming
 - **MSW** (Mock Service Worker) mocks the Klipy API in Playwright E2E tests
+- **E2E specs** live next to their pages as `src/app/**/*.spec.ts` and run on Chromium, Firefox and WebKit. `build:test` sets `BROWSER_TEST=true`, which disables server source maps (Playwright can't handle them)
 
 ### Environment Variables
 
@@ -67,7 +71,7 @@ Copy `.env.development` to `.env.local` and fill in missing values for local dev
 
 ## CI
 
-GitHub Actions runs on push/PR to master: install → types:gen → types:check → lint:check → format:check → build → browser tests. Node 24, pnpm with caching.
+GitHub Actions runs on push/PR to master: install → types:gen → types:check → lint:check → format:check → install Playwright browsers → build:test → test:browser:ci. Node 24, pnpm with caching.
 
 <!-- BEGIN:nextjs-agent-upgrade -->
 
