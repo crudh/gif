@@ -260,6 +260,18 @@ test("opening an encoded percent sign url directly", async ({
   await expect(await getGifs(page)).toHaveCount(gifLimit);
 });
 
+test("opening a url with an unencoded percent sign", async ({
+  page,
+  baseUrl,
+}) => {
+  await page.goto(`${baseUrl}/search/100%`);
+
+  await expect(page).toHaveURL(`${baseUrl}/search/100%25`);
+  const searchInput = page.getByRole("textbox", { name: "search" });
+  await expect(searchInput).toHaveValue("100%");
+  await expect(await getGifs(page)).toHaveCount(gifLimit);
+});
+
 test("submitting an empty search does not navigate", async ({
   page,
   baseUrl,
