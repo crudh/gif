@@ -15,20 +15,29 @@ export const Clipboard = ({
 }) => {
   const [copied, setCopied] = useState(false);
 
-  const handleCopy = () => {
-    navigator.clipboard
-      .writeText(gif.shareUrl)
-      .then(() => {
-        setCopied(true);
-        setTimeout(() => setCopied(false), 1000);
-        toast("Copied!", {
-          description: "The GIF link is now in the clipboard",
-          icon: <IconClipboard />,
-        });
-      })
-      .catch((error) => console.error("Failed to copy", error))
-      .then(() => handleShared(gif.slug, searchTerm))
-      .catch((error) => console.error("Failed to register share", error));
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(gif.shareUrl);
+    } catch (error) {
+      console.error("Failed to copy", error);
+      toast.error("Couldn't copy", {
+        description: "The GIF link could not be copied to the clipboard",
+      });
+      return;
+    }
+
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1000);
+    toast("Copied!", {
+      description: "The GIF link is now in the clipboard",
+      icon: <IconClipboard />,
+    });
+
+    try {
+      await handleShared(gif.slug, searchTerm);
+    } catch (error) {
+      console.error("Failed to register share", error);
+    }
   };
 
   const conditionalClipboardStyles = copied
