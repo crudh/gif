@@ -4,7 +4,6 @@ import {
   startTransition,
   useActionState,
   useEffect,
-  useEffectEvent,
   useRef,
   useState,
 } from "react";
@@ -25,8 +24,6 @@ export const MoreGifs = ({
 }) => {
   const [next, setNext] = useState<string | undefined>(initialResult.next);
   const onLoadMoreRef = useRef<() => void>(null);
-  const [intersectionRef, isIntersecting] =
-    useIntersectionObserver<HTMLDivElement>();
 
   const [gifs, onLoadMore, isPending] = useActionState<Gif[]>(
     async (previousState) => {
@@ -55,18 +52,20 @@ export const MoreGifs = ({
     onLoadMoreRef.current = onLoadMore;
   }, [onLoadMore]);
 
-  const handleIntersection = useEffectEvent(
-    (interSectionTriggered: boolean) => {
-      if (!interSectionTriggered || !isIntersecting || isPending || !next)
-        return;
+  const intersectionRef = useIntersectionObserver<HTMLDivElement>(
+    () => {
+      if (isPending || !next) return;
 
       startTransition(onLoadMore);
     },
+    {
+      // Start loading before the user reaches the bottom
+      rootMargin: "800px 0px",
+      // Check again after each batch, since it might not have filled the screen.
+      // A failed load keeps the same array, so it is not retried in a loop.
+      observeKey: gifs,
+    },
   );
-
-  useEffect(() => {
-    handleIntersection(isIntersecting);
-  }, [isIntersecting]);
 
   return (
     <>
