@@ -56,6 +56,7 @@ Server Components fetch data → Klipy API (`src/api/klipy.ts`) → transform to
 - **React Compiler** enabled for automatic memoization
 - **Cache Components** (`cacheComponents: true`) and **partial prefetching** (`partialPrefetching: true`) enabled in next.config
 - **Proxy** (`src/proxy.ts`, Next 16's replacement for middleware) generates a UUID customer ID stored in a secure httpOnly cookie, and redirects paths with a malformed `%` to an encoded version (otherwise Next.js responds with 400)
+- **Keyboard accessibility is required:** every interactive element must be reachable and usable with the keyboard alone (Tab/Enter, visible focus). Use real `<button>`/`<a>` elements instead of clickable `<div>`s, and add or extend a keyboard navigation test in the page's `*.spec.ts` for new interactions
 - **shadcn/ui** component system with CVA (class-variance-authority) for variants
 - **Tailwind CSS 4** with PostCSS plugin, CSS custom properties in oklch color space for theming
 - **MSW** (Mock Service Worker) mocks the Klipy API in Playwright E2E tests
