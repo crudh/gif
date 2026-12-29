@@ -6,6 +6,7 @@ import { useActionState, useRef } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "./ui/button";
 import { useSearchShortcut } from "@/hooks/useSearchShortcut";
+import { safeDecodeURIComponent } from "@/lib/url";
 
 export const Search = () => {
   const router = useRouter();
@@ -22,7 +23,9 @@ export const Search = () => {
   const [, formAction, isPending] = useActionState(async () => {
     const searchInput = (searchRef.current?.value ?? "").trim();
 
-    router.push(`/search/${searchInput}`);
+    if (searchInput) {
+      router.push(`/search/${encodeURIComponent(searchInput)}`);
+    }
 
     return undefined;
   }, undefined);
@@ -30,7 +33,7 @@ export const Search = () => {
   const searchTermParam = Array.isArray(params.searchTerm)
     ? params.searchTerm[0]
     : params.searchTerm;
-  const activeSearch = decodeURIComponent(searchTermParam ?? "");
+  const activeSearch = safeDecodeURIComponent(searchTermParam ?? "");
 
   return (
     <form action={formAction} className="flex w-full h-full space-x-2">

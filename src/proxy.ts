@@ -9,7 +9,18 @@ export const config = {
   ],
 };
 
+// A "%" not followed by two hex digits makes the URL undecodable, which
+// Next.js answers with a 400. Redirect to the same path with it encoded.
+const malformedPercent = /%(?![0-9A-Fa-f]{2})/;
+
 const proxy = (request: NextRequest) => {
+  const { pathname } = request.nextUrl;
+  if (malformedPercent.test(pathname)) {
+    const url = request.nextUrl.clone();
+    url.pathname = pathname.replace(new RegExp(malformedPercent, "g"), "%25");
+    return NextResponse.redirect(url);
+  }
+
   const response = NextResponse.next();
 
   const uid = request.cookies.get("cid");
