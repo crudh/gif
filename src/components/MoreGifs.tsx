@@ -11,7 +11,7 @@ import {
 import type { Gif, GifsResult } from "@/types/Gif";
 import { useIntersectionObserver } from "@/hooks/useIntersectionObserver";
 import { GifPreview } from "@/components/GifPreview";
-import { Loading } from "./Loeding";
+import { Loading } from "./Loading";
 import { toast } from "sonner";
 
 export const MoreGifs = ({
