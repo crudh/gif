@@ -86,9 +86,14 @@ test("selecting a gif and copying the url", async ({
     name: "Copy gif share link to clipboard",
   });
 
+  const shareRequest = page.waitForRequest(
+    (request) => !!request.headers()["next-action"],
+  );
+
   await clipboard.click();
 
   await expect(page.getByText("Copied!")).toBeVisible();
+  await shareRequest;
 
   // https://github.com/microsoft/playwright/issues/34307
   if (!(browserName === "webkit" && process.env.CI)) {
@@ -99,6 +104,38 @@ test("selecting a gif and copying the url", async ({
       mockedTrendingResponse.data.data[0].file.md.gif.url,
     );
   }
+});
+
+test("a failed copy shows an error and does not register a share", async ({
+  page,
+  baseUrl,
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator.clipboard, "writeText", {
+      value: () => Promise.reject(new Error("Permission denied")),
+    });
+  });
+
+  // Shares are registered through a Server Action, a POST with this header
+  const serverActionRequests: string[] = [];
+  page.on("request", (request) => {
+    if (request.headers()["next-action"]) {
+      serverActionRequests.push(request.url());
+    }
+  });
+
+  await page.goto(baseUrl);
+
+  const gifs = await getGifs(page);
+  await gifs.first().click();
+
+  await page
+    .getByRole("button", { name: "Copy gif share link to clipboard" })
+    .click();
+
+  await expect(page.getByText("Couldn't copy")).toBeVisible();
+  await expect(page.getByText("Copied!")).not.toBeVisible();
+  expect(serverActionRequests).toHaveLength(0);
 });
 
 test("searching for gifs", async ({ page, baseUrl }) => {
