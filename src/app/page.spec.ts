@@ -205,3 +205,23 @@ test("keyboard shortcut to focus search", async ({
 
   await expect(searchInput).toBeFocused();
 });
+
+test("gif that fails to load does not stay blurred", async ({
+  page,
+  baseUrl,
+}) => {
+  const failingGif = mockedTrendingResponse.data.data[0];
+  await page.route(failingGif.file.xs.gif.url, (route) =>
+    route.fulfill({ status: 404 }),
+  );
+
+  await page.goto(baseUrl);
+
+  const gifs = await getGifs(page);
+  const firstGif = gifs.first();
+
+  await expect(firstGif.locator('img[src^="data:"]')).toBeHidden();
+  await expect(
+    firstGif.locator(`img[src="${failingGif.file.xs.gif.url}"]`),
+  ).toBeVisible();
+});

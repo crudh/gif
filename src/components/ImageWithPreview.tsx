@@ -1,6 +1,8 @@
 /* eslint-disable @next/next/no-img-element */
 import { cn } from "@/lib/utils";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
+
+type Status = "loading" | "loaded" | "error";
 
 export const ImageWithPreview = ({
   src,
@@ -13,23 +15,12 @@ export const ImageWithPreview = ({
   alt?: string;
   className?: string;
 }) => {
-  const [isLoaded, setIsLoaded] = useState(false);
-  const imageRef = useRef<HTMLImageElement>(null);
+  const [status, setStatus] = useState<Status>("loading");
 
-  useEffect(() => {
-    if (!imageRef.current) return;
-    if (imageRef.current.complete) {
-      setIsLoaded(true);
-      return;
-    }
-
-    const onLoad = () => {
-      setIsLoaded(true);
-      imageRef.current?.removeEventListener("load", onLoad);
-    };
-
-    imageRef.current.addEventListener("load", onLoad);
-  }, []);
+  // The image can finish (or fail) before hydration, when onLoad/onError are not yet attached
+  const imageRef = (image: HTMLImageElement | null) => {
+    if (image?.complete) setStatus(image.naturalWidth > 0 ? "loaded" : "error");
+  };
 
   return (
     <>
@@ -37,15 +28,17 @@ export const ImageWithPreview = ({
         src={previewSrc}
         alt={alt}
         className={cn(className, {
-          hidden: isLoaded,
+          hidden: status !== "loading",
         })}
       />
       <img
         ref={imageRef}
         src={src}
         alt={alt}
+        onLoad={() => setStatus("loaded")}
+        onError={() => setStatus("error")}
         className={cn(className, {
-          hidden: !isLoaded,
+          hidden: status === "loading",
         })}
       />
     </>
