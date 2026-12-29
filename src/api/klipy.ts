@@ -51,6 +51,8 @@ const transformGif = (gif: KlipyGif): Gif => ({
   title: gif.title,
   blurUrl: gif.blur_preview,
   previewUrl: gif.file.xs.gif.url,
+  // The smaller files have less accurate ratios, since their dimensions are rounded
+  aspectRatio: gif.file.md.gif.width / gif.file.md.gif.height,
   previewUrlHighQuality: gif.file.md.gif.url,
   shareUrl: gif.file.md.gif.url,
 });
